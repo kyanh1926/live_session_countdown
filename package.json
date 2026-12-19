@@ -1,0 +1,19 @@
+{
+  "name": "session-research-web",
+  "version": "2.0.0",
+  "description": "Session timeout research prototype (V1 control / V2 countdown) with SQLite logging",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "keywords": [],
+  "author": "BC00690",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}

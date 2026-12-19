@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bảng điều khiển Nhật ký Nghiên cứu - Hết hạn phiên</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #f4f6f9; margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 1400px; margin: auto; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        h2 { color: #2c3e50; margin-top: 0; }
+        h3 { color: #2c3e50; margin: 25px 0 8px; }
+        p { color: #666; font-size: 14px; }
+
+        .filter-box { background: #eef2f7; padding: 15px 20px; border-radius: 8px; margin-bottom: 15px; display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; }
+        .filter-group { display: flex; flex-direction: column; gap: 5px; }
+        .filter-group label { font-size: 13px; font-weight: bold; color: #444; }
+        .filter-group select, .filter-group input[type=text] { padding: 8px 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; min-width: 150px; }
+        .btn { padding: 9px 14px; border: none; border-radius: 6px; color: #fff; font-weight: bold; font-size: 14px; cursor: pointer; text-decoration: none; display: inline-block; }
+        .btn-gray { background: #7f8c8d; } .btn-gray:hover { background: #6c7a89; }
+        .btn-green { background: #27ae60; } .btn-green:hover { background: #219150; }
+        .btn-blue { background: #2980b9; } .btn-blue:hover { background: #1c5980; }
+
+        .status-bar { display: flex; gap: 20px; flex-wrap: wrap; align-items: center; font-size: 13px; margin-bottom: 8px; }
+        .ok { color: #1e8449; font-weight: 600; } .bad { color: #c0392b; font-weight: 600; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+        th, td { border: 1px solid #e1e4e8; padding: 8px 10px; text-align: left; font-size: 12.5px; white-space: nowrap; }
+        th { background-color: #34495e; color: white; font-weight: 600; position: sticky; top: 0; }
+        tr:nth-child(even) { background-color: #fcfcfc; }
+        td.num { text-align: right; }
+        .badge-v1 { background: #e74c3c; color: white; padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 12px; }
+        .badge-v2 { background: #27ae60; color: white; padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 12px; }
+        .note { font-size: 12px; color: #666; margin-top: 6px; }
+        .msg { padding: 10px 14px; border-radius: 6px; font-size: 13px; margin: 8px 0; display: none; }
+        .msg.err { display: block; background: #fdecea; color: #922b21; border-left: 4px solid #c0392b; }
+        .msg.okmsg { display: block; background: #e8f6ee; color: #1e8449; border-left: 4px solid #27ae60; }
+
+        .danger-box { border: 1px solid #e6b0aa; background: #fdf5f4; border-radius: 8px; padding: 14px 18px; margin: 14px 0; }
+        .danger-box summary { cursor: pointer; font-weight: 700; color: #922b21; font-size: 15px; }
+        .danger-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-top: 12px; }
+        .danger-card { background: #fff; border: 1px solid #eadcda; border-radius: 8px; padding: 12px 14px; }
+        .danger-card h4 { margin: 0 0 6px; color: #2c3e50; font-size: 14px; }
+        .btn-red { background: #c0392b; } .btn-red:hover { background: #a93226; }
+        .btn-orange { background: #d68910; } .btn-orange:hover { background: #b9770e; }
+        .btn:disabled { background: #b5bcc4 !important; cursor: not-allowed; }
+        .code-list { max-height: 180px; overflow-y: auto; border: 1px solid #e1e4e8; border-radius: 6px; padding: 6px 10px; margin: 8px 0; }
+        .code-list label { display: flex; gap: 8px; align-items: center; font-size: 13px; padding: 2px 0; }
+        .small { font-size: 12px; color: #666; margin: 4px 0; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <a href="/" class="btn btn-gray" style="margin-bottom:15px">&larr; Quay lại trang thử nghiệm</a>
+    <h2>📊 Bảng điều khiển Nhật ký Nghiên cứu</h2>
+    <p>Dữ liệu hành vi đọc trực tiếp từ cơ sở dữ liệu SQLite (bảng <code>event_logs</code>). Trang này yêu cầu đăng nhập của người nghiên cứu.</p>
+
+    <div class="filter-box">
+        <div class="filter-group"><label for="fCondition">Phiên bản</label>
+            <select id="fCondition"><option value="">Tất cả</option><option value="V1">V1 - Đối chứng</option><option value="V2">V2 - Thực nghiệm</option></select></div>
+        <div class="filter-group"><label for="fTask">Bộ tác vụ</label>
+            <select id="fTask"><option value="">Tất cả</option><option value="TASK_A">Bộ tác vụ A</option><option value="TASK_B">Bộ tác vụ B</option></select></div>
+        <div class="filter-group"><label for="fEvent">Sự kiện</label>
+            <select id="fEvent">
+                <option value="">Tất cả sự kiện</option>
+                <option value="login_success">Đăng nhập thành công</option>
+                <option value="session_started">Bắt đầu phiên</option>
+                <option value="session_warning_shown">Hiện cảnh báo hết phiên</option>
+                <option value="first_action">Hành động đầu tiên</option>
+                <option value="session_extended">Gia hạn phiên</option>
+                <option value="draft_saved">Lưu nháp</option>
+                <option value="session_expired">Phiên hết hạn</option>
+                <option value="session_restored">Khôi phục phiên</option>
+                <option value="task_completed">Hoàn thành tác vụ</option>
+                <option value="questionnaire_submitted">Gửi khảo sát</option>
+            </select></div>
+        <div class="filter-group"><label for="fParticipant">Mã người tham gia</label>
+            <input type="text" id="fParticipant" placeholder="VD: P01"></div>
+        <div class="filter-group"><label for="fSession">Mã phiên</label>
+            <input type="text" id="fSession" placeholder="VD: SESS_..."></div>
+        <div class="filter-group"><label><input type="checkbox" id="fAuto" checked> Tự làm mới (5 giây)</label>
+            <button class="btn btn-blue" id="btnRefresh" type="button">Làm mới</button></div>
+        <div class="filter-group">
+            <a class="btn btn-green" id="btnCsv" href="/api/export.csv">⬇ Xuất tệp CSV (theo bộ lọc)</a></div>
+        <div class="filter-group">
+            <button class="btn btn-gray" id="btnReconcile" type="button">Đối chiếu CSV ↔ bảng</button></div>
+    </div>
+
+    <div class="msg" id="errBox"></div>
+    <div class="status-bar">
+        <span id="rowCount">Đang tải...</span>
+        <span id="lastUpdate"></span>
+        <span id="reconcileResult"></span>
+    </div>
+
+    <details class="danger-box" id="dangerBox">
+        <summary>🗑️ Quản lý dữ liệu: xóa &amp; khôi phục nhật ký (nguy hiểm)</summary>
+        <div class="msg" id="adminMsg"></div>
+        <div class="danger-grid">
+            <div class="danger-card">
+                <h4>1. Xóa TOÀN BỘ nhật ký</h4>
+                <p class="small" id="clearInfo">Đang tải...</p>
+                <p class="small">Trước khi xóa, máy chủ tự lưu một tệp sao lưu trong <code>data/backups/</code> (giữ vĩnh viễn) và một bản trong cơ sở dữ liệu. Nên bấm "Xuất tệp CSV" trước.</p>
+                <button type="button" class="btn btn-red" id="btnClearAll">Xóa toàn bộ nhật ký</button>
+                <button type="button" class="btn btn-orange" id="btnRestoreAll">Khôi phục lần xóa toàn bộ</button>
+                <p class="small">Chỉ khôi phục được khi bảng nhật ký đang trống, và chỉ áp dụng cho lần xóa toàn bộ gần nhất.</p>
+            </div>
+            <div class="danger-card">
+                <h4>2. Xóa nhật ký theo mã người tham gia</h4>
+                <p class="small">Chọn các mã cần xóa (ví dụ mã thử nghiệm P60, P069). Các mã khác được giữ nguyên.</p>
+                <div class="code-list" id="codeList">Đang tải...</div>
+                <button type="button" class="btn btn-red" id="btnDeleteCodes">Xóa các mã đã chọn</button>
+                <button type="button" class="btn btn-orange" id="btnRestoreCodes">Khôi phục lần xóa theo mã gần nhất</button>
+                <p class="small" id="codeRestoreInfo"></p>
+            </div>
+        </div>
+    </details>
+
+    <h3>Chỉ số theo phiên bản (tính từ các dòng đang lọc)</h3>
+    <div class="table-wrap">
+        <table id="metricsTable">
+            <thead><tr>
+                <th>Chỉ số</th><th>V1 - Đối chứng</th><th>V2 - Thực nghiệm</th>
+            </tr></thead>
+            <tbody id="metricsBody"></tbody>
+        </table>
+    </div>
+    <p class="note">Một "lượt" tương ứng một mã phiên (từ lúc bắt đầu phiên đến khi kết thúc). Lượt chưa có sự kiện hoàn thành tác vụ được tính là chưa hoàn thành.
+        Bảo toàn tiến trình = khôi phục / (khôi phục + mất), chỉ tính các lượt bị hết hạn phiên. Thời gian hoàn thành = thời điểm hoàn thành tác vụ − thời điểm bắt đầu phiên.
+        Nếu bộ lọc loại bỏ sự kiện (ví dụ lọc theo từng sự kiện), các chỉ số sẽ thiếu dữ liệu: hãy để "Tất cả sự kiện" khi đọc chỉ số.</p>
+
+    <h3>Nhật ký sự kiện</h3>
+    <div class="table-wrap">
+        <table>
+            <thead><tr>
+                <th>Mã dòng</th><th>Mã TG</th><th>Mã phiên</th><th>Phiên bản</th><th>Thứ tự</th><th>Bộ tác vụ</th><th>Sự kiện</th>
+                <th>Thời điểm (máy người dùng)</th><th>Hết hạn dự kiến</th>
+                <th>Đã nhập</th><th>Đã lưu</th><th>Mất</th><th>Khôi phục</th><th>Nhập lại</th>
+                <th>Hành động đầu</th><th>Phản ứng (ms)</th><th>Nhận thức</th><th>Tự tin</th><th>Áp lực</th><th>Hài lòng</th>
+            </tr></thead>
+            <tbody id="logTableBody"><tr><td colspan="20" style="text-align:center">Đang tải dữ liệu...</td></tr></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    let rows = [];
+    let timer = null;
+    const $ = id => document.getElementById(id);
+
+    const EVENT_LABELS = {
+        login_success: 'Đăng nhập thành công',
+        session_started: 'Bắt đầu phiên',
+        session_warning_shown: 'Hiện cảnh báo hết phiên',
+        first_action: 'Hành động đầu tiên',
+        session_extended: 'Gia hạn phiên',
+        draft_saved: 'Lưu nháp',
+        session_expired: 'Phiên hết hạn',
+        session_restored: 'Khôi phục phiên',
+        task_completed: 'Hoàn thành tác vụ',
+        questionnaire_submitted: 'Gửi khảo sát'
+    };
+    const ORDER_LABELS = {
+        V1_FIRST: 'V1 trước, V2 sau',
+        V2_FIRST: 'V2 trước, V1 sau'
+    };
+    const TASK_LABELS = {
+        TASK_A: 'Bộ tác vụ A',
+        TASK_B: 'Bộ tác vụ B'
+    };
+    const ACTION_LABELS = {
+        extend: 'Gia hạn',
+        save_draft: 'Lưu nháp',
+        submit: 'Gửi bài',
+        none: 'Không thao tác'
+    };
+
+    function filterQuery() {
+        const q = new URLSearchParams();
+        const map = { condition: 'fCondition', task: 'fTask', event: 'fEvent', participant: 'fParticipant', session: 'fSession' };
+        for (const [k, id] of Object.entries(map)) { const v = $(id).value.trim(); if (v) q.set(k, v); }
+        return q.toString();
+    }
+
+    function showError(msg) { const b = $('errBox'); b.textContent = msg; b.className = msg ? 'msg err' : 'msg'; }
+
+    async function loadLogs() {
+        const qs = filterQuery();
+        $('btnCsv').href = '/api/export.csv' + (qs ? '?' + qs : '');
+        try {
+            const r = await fetch('/api/logs' + (qs ? '?' + qs : ''), { cache: 'no-store' });
+            if (!r.ok) {
+                const j = await r.json().catch(() => ({}));
+                throw new Error(`Mã lỗi HTTP ${r.status}${j.error ? ' - ' + j.error : ''}`);
+            }
+            rows = await r.json();
+            showError('');
+            renderTable(rows);
+            renderMetrics(rows);
+            $('rowCount').innerHTML = `<b>${rows.length}</b> dòng`;
+            $('lastUpdate').textContent = 'Cập nhật: ' + new Date().toLocaleTimeString('vi-VN');
+        } catch (err) {
+            console.error(err);
+            showError('Không tải được nhật ký: ' + err.message + '. Kiểm tra server.js đang chạy, cơ sở dữ liệu đọc được (xem /api/health) và bạn đã đăng nhập.');
+            $('rowCount').textContent = '—';
+        }
+    }
+
+    const fmtTime = v => v ? new Date(v).toLocaleString('vi-VN') : '';
+
+    function td(text, cls) {
+        const c = document.createElement('td');
+        c.textContent = text === null || text === undefined ? '' : String(text);
+        if (cls) c.className = cls;
+        return c;
+    }
+
+    function renderTable(data) {
+        const tbody = $('logTableBody');
+        tbody.replaceChildren();
+        if (!data.length) {
+            const tr = document.createElement('tr');
+            const c = td('Chưa có dữ liệu nhật ký phù hợp bộ lọc.'); c.colSpan = 20; c.style.textAlign = 'center';
+            tr.appendChild(c); tbody.appendChild(tr); return;
+        }
+        for (const l of data) {
+            const tr = document.createElement('tr');
+            tr.appendChild(td(l.id));
+            const code = td(l.participant_code); code.style.fontWeight = 'bold'; tr.appendChild(code);
+            tr.appendChild(td(l.session_id));
+            const v = document.createElement('td');
+            const badge = document.createElement('span');
+            badge.className = l.condition_type === 'V1' ? 'badge-v1' : 'badge-v2';
+            badge.textContent = l.condition_type === 'V1' ? 'V1 - Đối chứng' : 'V2 - Thực nghiệm';
+            v.appendChild(badge); tr.appendChild(v);
+            tr.appendChild(td(ORDER_LABELS[l.test_order] || l.test_order));
+            tr.appendChild(td(TASK_LABELS[l.task_id] || l.task_id));
+            const ev = td(EVENT_LABELS[l.event_type] || l.event_type); ev.style.fontWeight = 'bold'; tr.appendChild(ev);
+            tr.appendChild(td(fmtTime(l.client_time)));
+            tr.appendChild(td(fmtTime(l.expiry_at)));
+            [l.fields_entered, l.fields_saved, l.fields_lost, l.fields_restored, l.fields_reentered].forEach(x => tr.appendChild(td(x, 'num')));
+            tr.appendChild(td(l.first_action ? (ACTION_LABELS[l.first_action] || l.first_action) : ''));
+            tr.appendChild(td(l.reaction_time_ms, 'num'));
+            [l.awareness_score, l.confidence_score, l.pressure_score, l.satisfaction_score].forEach(x => tr.appendChild(td(x, 'num')));
+            tbody.appendChild(tr);
+        }
+    }
+
+    /* ---------- Chỉ số ---------- */
+    const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+    const median = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+    const pct = (n, d) => d ? `${(100 * n / d).toFixed(1)}% (${n}/${d})` : 'Chưa có';
+    const num = (v, digits = 1, unit = '') => v === null ? 'Chưa có' : v.toFixed(digits) + unit;
+
+    function computeMetrics(data, cond) {
+        const bySession = new Map();
+        for (const l of data) {
+            if (l.condition_type !== cond) continue;
+            if (!bySession.has(l.session_id)) bySession.set(l.session_id, []);
+            bySession.get(l.session_id).push(l);
+        }
+        let attempts = 0, completedBefore = 0, expired = 0, extended = 0, completedAny = 0;
+        let lostSum = 0, restoredSum = 0, lostForPreserve = 0, expiredAttempts = 0;
+        const reaction = [], duration = [];
+        const lik = { awareness_score: [], confidence_score: [], pressure_score: [], satisfaction_score: [] };
+
+        for (const evs of bySession.values()) {
+            const has = t => evs.some(e => e.event_type === t);
+            const first = t => evs.filter(e => e.event_type === t).sort((a, b) => Date.parse(a.client_time) - Date.parse(b.client_time))[0];
+            if (!has('session_started')) continue;           // lượt bị lọc mất sự kiện bắt đầu
+            attempts++;
+            const isExpired = has('session_expired'), isCompleted = has('task_completed');
+            if (isExpired) { expired++; expiredAttempts++; }
+            if (isCompleted) completedAny++;
+            if (isCompleted && !isExpired) completedBefore++;
+            if (has('session_extended')) extended++;
+
+            evs.filter(e => e.event_type === 'session_expired').forEach(e => { lostSum += e.fields_lost || 0; lostForPreserve += e.fields_lost || 0; });
+            evs.filter(e => e.event_type === 'session_restored').forEach(e => { restoredSum += e.fields_restored || 0; });
+
+            const fa = evs.filter(e => e.event_type === 'first_action' && e.reaction_time_ms !== null && e.reaction_time_ms !== undefined)
+                          .sort((a, b) => Date.parse(a.client_time) - Date.parse(b.client_time))[0];
+            if (fa) reaction.push(fa.reaction_time_ms);
+
+            if (isCompleted) {
+                const s = first('session_started'), c = first('task_completed');
+                duration.push((Date.parse(c.client_time) - Date.parse(s.client_time)) / 1000);
+            }
+            const q = first('questionnaire_submitted');
+            if (q) for (const k of Object.keys(lik)) if (q[k] !== null && q[k] !== undefined) lik[k].push(q[k]);
+        }
+        return { attempts, completedBefore, expired, extended, completedAny, lostSum, restoredSum, lostForPreserve, expiredAttempts, reaction, duration, lik };
+    }
+
+    function renderMetrics(data) {
+        const m = { V1: computeMetrics(data, 'V1'), V2: computeMetrics(data, 'V2') };
+        const lines = [
+            ['Số lượt thử nghiệm (có bắt đầu phiên)', c => String(m[c].attempts)],
+            ['Hoàn thành tác vụ trước khi hết hạn', c => pct(m[c].completedBefore, m[c].attempts)],
+            ['Lượt có phiên hết hạn', c => pct(m[c].expired, m[c].attempts)],
+            ['Lượt nhấn Tiếp tục phiên làm việc (gia hạn)', c => pct(m[c].extended, m[c].attempts)],
+            ['Số trường mất / lượt (trung bình)', c => m[c].attempts ? num(m[c].lostSum / m[c].attempts, 2) : 'Chưa có'],
+            ['Bảo toàn tiến trình (lượt hết hạn)', c => { const d = m[c].restoredSum + m[c].lostForPreserve; return m[c].expiredAttempts && d ? pct(m[c].restoredSum, d) : 'Chưa có'; }],
+            ['Thời gian phản ứng với cảnh báo (trung vị)', c => num(median(m[c].reaction) === null ? null : median(m[c].reaction) / 1000, 2, ' giây') + ` (n=${m[c].reaction.length})`],
+            ['Thời gian hoàn thành tác vụ (trung bình)', c => num(mean(m[c].duration), 1, ' giây') + ` (n=${m[c].duration.length})`],
+            ['Nhận thức về thời gian còn lại (1–5)', c => num(mean(m[c].lik.awareness_score), 2) + ` (n=${m[c].lik.awareness_score.length})`],
+            ['Tự tin (1–5)', c => num(mean(m[c].lik.confidence_score), 2) + ` (n=${m[c].lik.confidence_score.length})`],
+            ['Áp lực thời gian (1–5)', c => num(mean(m[c].lik.pressure_score), 2) + ` (n=${m[c].lik.pressure_score.length})`],
+            ['Hài lòng (1–5)', c => num(mean(m[c].lik.satisfaction_score), 2) + ` (n=${m[c].lik.satisfaction_score.length})`]
+        ];
+        const body = $('metricsBody');
+        body.replaceChildren();
+        for (const [label, fn] of lines) {
+            const tr = document.createElement('tr');
+            tr.appendChild(td(label)); tr.appendChild(td(fn('V1'))); tr.appendChild(td(fn('V2')));
+            body.appendChild(tr);
+        }
+    }
+
+    /* ---------- Đối chiếu CSV với bảng ---------- */
+    async function reconcile() {
+        const out = $('reconcileResult');
+        out.className = ''; out.textContent = 'Đang đối chiếu...';
+        try {
+            const qs = filterQuery();
+            const [rc, rj] = await Promise.all([
+                fetch('/api/export.csv' + (qs ? '?' + qs : ''), { cache: 'no-store' }),
+                fetch('/api/logs' + (qs ? '?' + qs : ''), { cache: 'no-store' })
+            ]);
+            if (!rc.ok || !rj.ok) throw new Error(`Mã lỗi HTTP ${rc.status}/${rj.status}`);
+            const text = (await rc.text()).replace(/^\uFEFF/, '').trim();
+            const csvIds = text.split(/\r?\n/).slice(1).map(l => l.split(',')[0]);
+            const tableRows = await rj.json();
+            const tableIds = tableRows.map(r => String(r.id));
+            const headerCount = Number(rc.headers.get('X-Row-Count'));
+            const sameIds = csvIds.length === tableIds.length && csvIds.every((id, i) => id === tableIds[i]);
+            if (sameIds && headerCount === tableIds.length) {
+                out.className = 'ok';
+                out.textContent = `✓ Khớp: tệp CSV ${csvIds.length} dòng = bảng ${tableIds.length} dòng, cùng thứ tự mã dòng.`;
+            } else {
+                out.className = 'bad';
+                out.textContent = `✗ Lệch: tệp CSV ${csvIds.length} dòng (tiêu đề phản hồi ${headerCount}) ≠ bảng ${tableIds.length} dòng. Làm mới rồi thử lại; nếu vẫn lệch, báo lỗi.`;
+            }
+        } catch (e) {
+            out.className = 'bad';
+            out.textContent = 'Không đối chiếu được: ' + e.message;
+        }
+    }
+
+    /* ---------- Xóa / khôi phục nhật ký ---------- */
+    function adminMsg(text, ok) {
+        const b = $('adminMsg');
+        b.textContent = text || '';
+        b.className = text ? (ok ? 'msg okmsg' : 'msg err') : 'msg';
+    }
+
+    async function adminApi(method, url, body) {
+        const r = await fetch(url, {
+            method,
+            headers: body ? { 'Content-Type': 'application/json' } : undefined,
+            body: body ? JSON.stringify(body) : undefined,
+            cache: 'no-store'
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || j.success === false) throw new Error(j.error || ('Mã lỗi HTTP ' + r.status));
+        return j;
+    }
+
+    // Bắt người dùng gõ đúng từ khóa máy chủ yêu cầu (XOA / KHOI PHUC)
+    function typedConfirm(message, word) {
+        const v = prompt(message + '\n\nGõ chính xác  ' + word + '  để xác nhận:');
+        return v !== null && v.trim() === word;
+    }
+
+    async function refreshAdmin() {
+        try {
+            const [info, codes, del] = await Promise.all([
+                adminApi('GET', '/api/logs/backup-info'),
+                adminApi('GET', '/api/logs/codes'),
+                adminApi('GET', '/api/logs/code-deletions')
+            ]);
+
+            $('clearInfo').textContent = `Hiện có ${info.current_rows} dòng. ` + (info.backup_exists
+                ? `Bản sao gần nhất: ${info.backup_rows} dòng (${fmtTime(info.backed_up_at)})` + (info.restored_at ? ', đã khôi phục.' : '.')
+                : 'Chưa có bản sao nào.');
+            $('btnClearAll').disabled = info.current_rows === 0;
+            $('btnRestoreAll').disabled = !info.backup_exists || info.current_rows > 0 || !!info.restored_at;
+
+            const list = $('codeList');
+            list.replaceChildren();
+            if (!codes.codes.length) list.textContent = 'Không có dữ liệu.';
+            for (const c of codes.codes) {
+                const lab = document.createElement('label');
+                const cb = document.createElement('input');
+                cb.type = 'checkbox'; cb.value = c.code; cb.className = 'codeCb';
+                cb.addEventListener('change', updateDeleteBtn);
+                lab.appendChild(cb);
+                lab.appendChild(document.createTextNode(`${c.code || '(trống)'}: ${c.rows} dòng, ${c.sessions} lượt`));
+                list.appendChild(lab);
+            }
+            updateDeleteBtn();
+
+            $('btnRestoreCodes').disabled = !del.available;
+            $('codeRestoreInfo').textContent = del.available
+                ? `Lần xóa gần nhất: ${del.batch.codes.join(', ')} (${del.batch.row_count} dòng, ${fmtTime(del.batch.deleted_at)}).`
+                : 'Không có lần xóa theo mã nào để khôi phục.';
+        } catch (e) {
+            adminMsg('Không tải được thông tin quản lý dữ liệu: ' + e.message, false);
+        }
+    }
+
+    function selectedCodes() { return [...document.querySelectorAll('.codeCb:checked')].map(c => c.value); }
+    function updateDeleteBtn() { $('btnDeleteCodes').disabled = selectedCodes().length === 0; }
+
+    async function runAdmin(btn, fn) {
+        btn.disabled = true;
+        adminMsg('');
+        try { await fn(); }
+        catch (e) { adminMsg('Lỗi: ' + e.message, false); }
+        await refreshAdmin();
+        await loadLogs();
+    }
+
+    $('btnClearAll').addEventListener('click', () => runAdmin($('btnClearAll'), async () => {
+        if (!typedConfirm('Xóa TOÀN BỘ nhật ký trong cơ sở dữ liệu?', 'XOA')) return;
+        const j = await adminApi('POST', '/api/logs/clear', { confirm: 'XOA' });
+        adminMsg(`Đã xóa ${j.deleted} dòng. Tệp sao lưu: data/${j.backup_file}`, true);
+    }));
+
+    $('btnRestoreAll').addEventListener('click', () => runAdmin($('btnRestoreAll'), async () => {
+        if (!typedConfirm('Khôi phục toàn bộ nhật ký từ bản sao gần nhất?', 'KHOI PHUC')) return;
+        const j = await adminApi('POST', '/api/logs/restore', { confirm: 'KHOI PHUC' });
+        adminMsg(`Đã khôi phục ${j.restored} dòng.`, true);
+    }));
+
+    $('btnDeleteCodes').addEventListener('click', () => runAdmin($('btnDeleteCodes'), async () => {
+        const codes = selectedCodes();
+        if (!codes.length) return;
+        if (!typedConfirm('Xóa toàn bộ nhật ký của các mã: ' + codes.join(', ') + '?', 'XOA')) return;
+        const j = await adminApi('POST', '/api/logs/delete-by-code', { confirm: 'XOA', codes });
+        adminMsg(`Đã xóa ${j.deleted} dòng của: ${j.codes.join(', ')}. Tệp sao lưu: data/${j.backup_file}`, true);
+    }));
+
+    $('btnRestoreCodes').addEventListener('click', () => runAdmin($('btnRestoreCodes'), async () => {
+        if (!typedConfirm('Khôi phục nhật ký của lần xóa theo mã gần nhất?', 'KHOI PHUC')) return;
+        const j = await adminApi('POST', '/api/logs/restore-codes', { confirm: 'KHOI PHUC' });
+        adminMsg(`Đã khôi phục ${j.restored} dòng của: ${j.codes.join(', ')}.`, true);
+    }));
+
+    /* ---------- Gắn sự kiện ---------- */
+    let debounce;
+    ['fCondition', 'fTask', 'fEvent'].forEach(id => $(id).addEventListener('change', loadLogs));
+    ['fParticipant', 'fSession'].forEach(id => $(id).addEventListener('input', () => { clearTimeout(debounce); debounce = setTimeout(loadLogs, 350); }));
+    $('btnRefresh').addEventListener('click', loadLogs);
+    $('btnReconcile').addEventListener('click', reconcile);
+    function setAuto() { clearInterval(timer); if ($('fAuto').checked) timer = setInterval(loadLogs, 5000); }
+    $('fAuto').addEventListener('change', setAuto);
+
+    loadLogs();
+    refreshAdmin();
+    setAuto();
+</script>
+</body>
+</html>
